@@ -1016,6 +1016,11 @@ async def _astream_events_implementation_v2(
     **kwargs: Any,
 ) -> AsyncIterator[StandardStreamEvent]:
     """Implementation of the astream events API for v2 runnables."""
+    from langchain_core.runnables import RunnableLambda, RunnableSequence  # noqa: PLC0415
+    from langchain_core.runnables.config import (  # noqa: PLC0415
+        get_async_callback_manager_for_config,
+    )
+
     event_streamer = _AstreamEventsCallbackHandler(
         include_names=include_names,
         include_types=include_types,
@@ -1032,6 +1037,20 @@ async def _astream_events_implementation_v2(
     else:
         run_id = uuid7()
         config["run_id"] = run_id
+    root_name = config.get("run_name") or runnable.get_name()
+    root_tags = config.get("tags", [])
+    root_metadata = config.get("metadata", {})
+
+    # For plain chains without extra callbacks, the root start event is known
+    # before the run begins. Emitting it up front avoids waiting for the event
+    # loop to schedule the background task before the consumer sees a first event.
+    can_synthesize_root_start = type(runnable) in (RunnableLambda, RunnableSequence)
+    if can_synthesize_root_start and config.get("callbacks") is None:
+        callback_manager = get_async_callback_manager_for_config(config)
+        can_synthesize_root_start = (
+            not callback_manager.handlers and not callback_manager.inheritable_handlers
+        )
+
     callbacks = config.get("callbacks")
     if callbacks is None:
         config["callbacks"] = [event_streamer]
@@ -1063,11 +1082,38 @@ async def _astream_events_implementation_v2(
     # Start the runnable in a task, so we can start consuming output
     task = asyncio.create_task(consume_astream())
 
+    root_event = StandardStreamEvent(
+        event="on_chain_start",
+        data={"input": value},
+        name=root_name,
+        tags=root_tags,
+        metadata=root_metadata,
+        run_id=str(run_id),
+        parent_ids=[],
+    )
+    can_synthesize_root_start = can_synthesize_root_start and (
+        event_streamer.root_event_filter.include_event(root_event, "chain")
+    )
+    root_start_skipped = False
     first_event_sent = False
     first_event_run_id = None
 
     try:
+        if can_synthesize_root_start:
+            yield root_event
+            first_event_sent = True
+            first_event_run_id = str(run_id)
+
         async for event in event_streamer:
+            if (
+                can_synthesize_root_start
+                and not root_start_skipped
+                and event["event"] == "on_chain_start"
+                and event["run_id"] == str(run_id)
+            ):
+                root_start_skipped = True
+                continue
+
             if not first_event_sent:
                 first_event_sent = True
                 # This is a work-around an issue where the inputs into the

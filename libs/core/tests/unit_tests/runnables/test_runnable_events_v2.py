@@ -192,6 +192,26 @@ async def test_event_stream_with_simple_function_tool() -> None:
     )
 
 
+async def test_simple_sequence_event_stream_is_deterministic() -> None:
+    """A five-step lambda chain always emits the same eighteen events."""
+
+    def add_one(value: int) -> int:
+        return value + 1
+
+    chain: Runnable[int, int] = RunnableLambda(add_one)
+    for _ in range(4):
+        chain = chain | RunnableLambda(add_one)
+
+    runs = [
+        await _collect_events(chain.astream_events(0, version="v2")) for _ in range(50)
+    ]
+
+    assert all(len(events) == 18 for events in runs)
+    assert runs[0][0]["event"] == "on_chain_start"
+    assert runs[0][0]["data"] == {"input": 0}
+    assert all(events == runs[0] for events in runs[1:])
+
+
 async def test_event_stream_with_single_lambda() -> None:
     """Test the event stream with a tool."""
 

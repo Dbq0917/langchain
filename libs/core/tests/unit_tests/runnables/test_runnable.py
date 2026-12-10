@@ -1106,6 +1106,27 @@ def test_passthrough_tap(mocker: MockerFixture) -> None:
     mock.reset_mock()
 
 
+def test_simple_sequence_invoke_preserves_config_context() -> None:
+    """The no-callback invoke path still exposes the active run config."""
+    from langchain_core.runnables.config import var_child_runnable_config  # noqa: PLC0415
+
+    seen_configs: list[RunnableConfig | None] = []
+
+    def capture_config(value: int) -> int:
+        seen_configs.append(var_child_runnable_config.get())
+        return value + 1
+
+    chain = RunnableLambda(capture_config) | RunnableLambda(lambda value: value * 2)
+    output = chain.invoke(1, {"tags": ["ctx"], "metadata": {"request_id": "abc"}})
+
+    assert output == 4
+    assert len(seen_configs) == 1
+    config = seen_configs[0]
+    assert config is not None
+    assert config["tags"] == ["ctx"]
+    assert config["metadata"] == {"request_id": "abc"}
+
+
 async def test_passthrough_tap_async(mocker: MockerFixture) -> None:
     fake = FakeRunnable()
     mock = mocker.Mock()

@@ -3460,6 +3460,23 @@ class RunnableSequence(RunnableSerializable[Input, Output]):
         # setup callbacks and context
         config = ensure_config(config)
         callback_manager = get_callback_manager_for_config(config)
+        if (
+            not kwargs
+            and not callback_manager.handlers
+            and not callback_manager.inheritable_handlers
+            and self._can_invoke_simple()
+        ):
+            # Without callbacks there is nothing to observe at each step. Avoid
+            # creating a run manager and child config for every node.
+            with set_config_context(config) as context:
+                input_ = input
+                for step in self.steps:
+                    input_ = context.run(
+                        cast("RunnableLambda[Any, Any]", step)._invoke_simple,  # noqa: SLF001
+                        input_,
+                        config,
+                    )
+            return cast("Output", input_)
         # start the root run
         run_manager = callback_manager.on_chain_start(
             None,
@@ -3488,6 +3505,14 @@ class RunnableSequence(RunnableSerializable[Input, Output]):
         else:
             run_manager.on_chain_end(input_)
             return cast("Output", input_)
+
+    def _can_invoke_simple(self) -> bool:
+        for step in self.steps:
+            if (
+                type(step) is not RunnableLambda or step._simple_func is None  # noqa: SLF001
+            ):
+                return False
+        return True
 
     @override
     async def ainvoke(
@@ -4981,6 +5006,12 @@ class RunnableLambda(Runnable[Input, Output]):
         except AttributeError:
             pass
 
+        self._simple_func: Callable[[Input], Output] | None = None
+        if hasattr(self, "func") and not inspect.isgeneratorfunction(self.func):
+            func = self.func
+            if not accepts_config(func) and not accepts_run_manager(func):
+                self._simple_func = func
+
         self._repr: str | None = None
 
     @property
@@ -5219,6 +5250,27 @@ class RunnableLambda(Runnable[Input, Output]):
                 ),
             )
         return cast("Output", output)
+
+    def _invoke_simple(self, input_: Input, config: RunnableConfig) -> Output:
+        if self._simple_func is None:
+            msg = "RunnableLambda does not support simple invocation."
+            raise ValueError(msg)
+        output = self._simple_func(input_)
+        if isinstance(output, Runnable):
+            recursion_limit = config["recursion_limit"]
+            if recursion_limit <= 0:
+                msg = (
+                    f"Recursion limit reached when invoking {self} with input {input_}."
+                )
+                raise RecursionError(msg)
+            output = output.invoke(
+                input_,
+                patch_config(
+                    config,
+                    recursion_limit=recursion_limit - 1,
+                ),
+            )
+        return output
 
     async def _ainvoke(
         self,

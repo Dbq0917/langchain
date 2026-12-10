@@ -83,6 +83,14 @@ async def gather_with_concurrency(
     return await asyncio.gather(*(gated_coro(semaphore, c) for c in coros))
 
 
+@lru_cache(maxsize=1024)
+def _accepts_run_manager_cached(callable: Callable[..., Any]) -> bool:  # noqa: A002
+    try:
+        return _signature_parameters(callable).get("run_manager") is not None
+    except ValueError:
+        return False
+
+
 def accepts_run_manager(callable: Callable[..., Any]) -> bool:  # noqa: A002
     """Check if a callable accepts a run_manager argument.
 
@@ -93,7 +101,19 @@ def accepts_run_manager(callable: Callable[..., Any]) -> bool:  # noqa: A002
         `True` if the callable accepts a run_manager argument, `False` otherwise.
     """
     try:
-        return _signature_parameters(callable).get("run_manager") is not None
+        return _accepts_run_manager_cached(callable)
+    except TypeError:
+        # Some callable objects are unhashable, so they can't use the cache.
+        try:
+            return _signature_parameters(callable).get("run_manager") is not None
+        except ValueError:
+            return False
+
+
+@lru_cache(maxsize=1024)
+def _accepts_config_cached(callable: Callable[..., Any]) -> bool:  # noqa: A002
+    try:
+        return _signature_parameters(callable).get("config") is not None
     except ValueError:
         return False
 
@@ -108,7 +128,19 @@ def accepts_config(callable: Callable[..., Any]) -> bool:  # noqa: A002
         `True` if the callable accepts a config argument, `False` otherwise.
     """
     try:
-        return _signature_parameters(callable).get("config") is not None
+        return _accepts_config_cached(callable)
+    except TypeError:
+        # Some callable objects are unhashable, so they can't use the cache.
+        try:
+            return _signature_parameters(callable).get("config") is not None
+        except ValueError:
+            return False
+
+
+@lru_cache(maxsize=1024)
+def _accepts_context_cached(callable: Callable[..., Any]) -> bool:  # noqa: A002
+    try:
+        return _signature_parameters(callable).get("context") is not None
     except ValueError:
         return False
 
@@ -123,9 +155,13 @@ def accepts_context(callable: Callable[..., Any]) -> bool:  # noqa: A002
         `True` if the callable accepts a context argument, `False` otherwise.
     """
     try:
-        return _signature_parameters(callable).get("context") is not None
-    except ValueError:
-        return False
+        return _accepts_context_cached(callable)
+    except TypeError:
+        # Some callable objects are unhashable, so they can't use the cache.
+        try:
+            return _signature_parameters(callable).get("context") is not None
+        except ValueError:
+            return False
 
 
 @deprecated(

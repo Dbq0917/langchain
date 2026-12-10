@@ -3,23 +3,21 @@ type: "Concept"
 title: "Chat Models: Core Abstractions and Protocol"
 description: "Chat models are the fundamental abstraction for conversational AI in LangChain. This page documents the base class contract, lifecycle phases, message I/O semantics, streaming protocol, and integration boundaries."
 tags: ["chat-models", "language-models", "streaming", "tool-calling", "caching", "callbacks"]
+verified:
+  - by: openwiki/0.5.0
+    at: 2026-12-10T08:19:52.318Z
 sources:
+  - id: openwiki-source-a702d4b2162ddc17e6bee5fd
+    resource: repo://libs/core/langchain_core/language_models/_finish_reason.py
   - id: openwiki-source-c52037e7b642f7ac5a7642a8
     resource: repo://libs/core/langchain_core/language_models/chat_models.py
-  - id: openwiki-source-77dc1fb726463969f9d53658
-    resource: repo://libs/core/langchain_core/messages/ai.py
-  - id: openwiki-source-b32b84365d17276620c41ebc
-    resource: repo://libs/core/langchain_core/messages/base.py
   - id: openwiki-source-c479d4fffee5cf62576699e4
     resource: repo://libs/langchain_v1/langchain/chat_models/base.py
   - id: openwiki-source-7de1ace618efbdfd8bacb5cb
     resource: repo://libs/partners/anthropic/langchain_anthropic/chat_models.py
   - id: openwiki-source-738512768ef81ae009b097ac
     resource: repo://libs/partners/openai/langchain_openai/chat_models/base.py
-generated: { by: "openwiki/0.5.0", at: "2026-11-16T08:30:18.041Z" }
-verified:
-  - by: openwiki/0.5.0
-    at: 2026-12-07T08:19:44.984Z
+generated: { by: "openwiki/0.5.0", at: "2026-12-10T08:19:52.318Z" }
 ---
 
 # Chat Models: Core Abstractions and Protocol
@@ -80,7 +78,7 @@ Generated `AIMessage` objects carry:
 - **`content`**: String (most common) or list of content blocks (multimodal: text, images, audio, tool calls).
 - **`tool_calls`**: List of `ToolCall` objects (id, name, args dict, type="tool_call") if the model performed tool use.
 - **`additional_kwargs`**: Provider-specific fields (e.g., refusal, full tool_calls array, Anthropic-specific fields).
-- **`response_metadata`**: Response headers, token usage, model name, finish reason, logprobs—parsed from the API response.
+- **`response_metadata`**: Response headers, token usage, model name, finish reason, logprobs—parsed from the API response. Finish reason is stored as `finish_reason` (raw provider value), `normalized_finish_reason` (standardized across providers), and optionally `finish_state` (provider-specific structured data). Providers set these; core applies corrections via `_finish_fields()` for refusals and tool calls.
 - **`usage_metadata`**: Normalized `UsageMetadata` with `input_tokens`, `output_tokens`, `total_tokens`, and optional cost breakdown (`cache_read_tokens`, `cache_creation_tokens`).
 - **`id`**: Unique message identifier (typically `"lc-<run_id>-<index>"` for tracing).
 
@@ -179,10 +177,10 @@ Before calling `_generate`, the internal `_generate_with_cache()` method:
 
 1. Serializes message inputs and call parameters into a cache key.
 2. Queries the configured cache (instance, global, or none).
-3. On **cache hit**, returns cached `ChatGeneration` objects and replays v2 events if a v2 handler is attached (ensuring consistent event streams).
+3. On **cache hit**, converts cached `ChatGeneration` objects and replays v2 events if a v2 handler is attached (ensuring consistent event streams via `_replay_v2_events_for_cache_hit()`).
 4. On **cache miss** (or no cache), applies rate limiting and proceeds to generation.
 
-Cache entries store full `ChatGeneration` objects, including `AIMessage` with all metadata. On hit, **token cost is zeroed** to reflect no API consumption, but token counts are preserved for tracing.
+Cache entries store full `ChatGeneration` objects, including `AIMessage` with all metadata. On hit, **token cost is zeroed** (via `_convert_cached_generations()`) to reflect no API consumption, but token counts are preserved for tracing.
 
 The `_replay_v2_events_for_cache_hit()` method converts cached `AIMessage` back to protocol events via `message_to_events()`, so LangGraph and event-streaming consumers observe identical behavior whether the response is fresh or cached.
 
@@ -194,6 +192,7 @@ If `rate_limiter` (a `BaseRateLimiter`) is set, `acquire()` or `aacquire()` is c
 
 After `_generate`, response metadata is augmented:
 
+- **Finish reason fields** are read via `_finish_fields()`: `finish_reason` (raw value), `normalized_finish_reason` (standardized), `finish_state` (structured data). Corrections are applied for refusals and tool calls via the has_refusal and has_tool_calls parameters.
 - **Gateway metadata** (if routed through LangSmith) is parsed from headers and attached to `generation_info`.
 - **Token details** (`InputTokenDetails`, `OutputTokenDetails`) are extracted and normalized into `UsageMetadata`.
 - **Per-generation message IDs** are assigned if missing (format: `"lc-<run_id>-<index>"`).

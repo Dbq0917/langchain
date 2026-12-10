@@ -12,10 +12,10 @@ sources:
     resource: repo://libs/langchain_v1/langchain/agents/middleware/_trace_policy.py
   - id: openwiki-source-03e8ca0eebe37feda8566793
     resource: repo://libs/langchain_v1/langchain/agents/middleware/types.py
-generated: { by: "openwiki/0.5.0", at: "2026-12-02T08:22:09.653Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-12-10T08:19:52.318Z" }
 verified:
   - by: openwiki/0.5.0
-    at: 2026-12-02T08:22:09.653Z
+    at: 2026-12-10T08:19:52.318Z
 ---
 
 ## Overview
@@ -256,16 +256,35 @@ def wrap_model_call(self, request, handler):
 
 ### Jump To Control Flow
 
-Middleware node hooks can override routing via the `jump_to` state field:
+Middleware node hooks can override routing via the `jump_to` state field. A middleware hook must declare support for specific jump destinations via decorator configuration to establish conditional edges in the graph:
 
 ```python
-def before_model(self, state, runtime):
+from langchain.agents.middleware import before_model
+
+@before_model(can_jump_to=["end"])
+def conditional_middleware(state, runtime):
     if should_skip_model_call():
         return {"jump_to": "end"}  # Skip to end
     return None
 ```
 
-Valid destinations: `"model"`, `"tools"`, `"end"`. The hook method must declare `@before_model(can_jump_to=["end"])` to enable conditional routing.
+Alternatively, use `@hook_config` on class methods:
+
+```python
+from langchain.agents.middleware import hook_config
+
+class MyMiddleware(AgentMiddleware):
+    @hook_config(can_jump_to=["end", "model"])
+    def before_model(self, state, runtime):
+        if some_condition(state):
+            return {"jump_to": "end"}
+        return None
+```
+
+**Valid Destinations:**
+- `"model"`: Jump back to the model node
+- `"tools"`: Jump to the tools node (only pending tool calls run; if none exist, the jump has no effect)
+- `"end"`: Jump to the end of the graph
 
 ### Jump-Capable Hooks
 
@@ -473,9 +492,12 @@ Edges are added based on:
 - Middleware hook configuration
 - Tool return_direct flags
 
-Conditional edges use routing functions:
-- `model_to_tools`: Routes from model/after_model to tools or end based on tool_calls, structured output, and jump_to
-- `tools_to_model`: Routes from tools back to loop_entry or end based on return_direct, structured output, and remaining tool calls
+Conditional edges use routing functions that evaluate:
+1. **Explicit jump_to**: If a middleware hook sets `jump_to` and declares support for that destination via `can_jump_to`
+2. **Tool call detection**: Whether the last `AIMessage` contains tool calls
+3. **Pending tool calls**: Tool calls that haven't been executed yet (others answered by tool messages)
+4. **Structured output**: Whether a structured output tool call was made
+5. **Synthetic tool messages**: Injected by middleware to force looping back to the model
 
 ### Middleware Node Integration
 
@@ -484,6 +506,8 @@ Each middleware hook becomes a graph node named `{middleware.name}.{hook_name}` 
 - **before_model chain**: First middleware before_model → next before_model → ... → model
 - **after_model chain**: First middleware after_model → next after_model → ... (conditional routing based on tools)
 - **after_agent chain**: model/tools → first after_agent → next after_agent → ... → END
+
+Hooks that declare `can_jump_to` establish conditional edges allowing middleware to override default routing by setting `jump_to` in the returned state dict.
 
 ## Graph Compilation and Execution
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bc8d1928642a0c0970af0bce3643b04ede8c762dbb1e631ddeabb7a9afbe6612",
+  "pageVersion": "sha256:ba000228c614784e49efd898b3b64fccfb3ba2ef78f944ea7eb289d65af059f7",
   "claims": [
     {
       "id": "claim_fc612ca95e764c84b4bd1c6e12a8536a",
@@ -67,8 +67,8 @@
       "statement": "Decorator factories (@before_model, @after_model, @before_agent, @after_agent, @wrap_model_call, @wrap_tool_call, @dynamic_prompt) create AgentMiddleware instances from single-hook functions, supporting both sync and async implementations automatically with optional state_schema, tools, can_jump_to, and name parameters.",
       "evidence": [
         {
-          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L879-L2200",
-          "version": "repo-lines-v1:sha256:1edd46ef82f545bc7945d0e92ae6441ad03925cbbbec10eb55adc558ab14db63:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMyMiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU2MzE0YWEyNDIzMjI5MTY2NTc2YTcxYjk3YWJhNDc1NzhmMjgwMGMzNjJkYjAwNmQ1YThmYTgxODA4ZTMyNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU2Y2M1ODAwODkyMzg3OWM1YzljOTE5NmRkMmY5MDQxMjA0MTQ3MGFjNzM0YWEyN2Y2NWJhMzk4OTRjYmRhNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjM1YzEzMGYyN2U5MTkwYWM5NTEzMjk0NTEwMTg1YzBiOTM1YWJhNDQ3MjRjOGFhZTdmYjcxOGRhMzQwM2FkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzUwMWJjODhmY2QyODM1NTg2MGJlYjc4NjMzYjdmMGM3NDJlMTU0NTgwNmMyYjMzZjgxODYwZmJlYmViNjRiOSJ9"
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L881-L2205",
+          "version": "repo-lines-v1:sha256:a68fb494e5f6e6e13a2165978b480cdf40bd7fe7ec28d481a5cd9caf3e3b1898:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMyNSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU2MzE0YWEyNDIzMjI5MTY2NTc2YTcxYjk3YWJhNDc1NzhmMjgwMGMzNjJkYjAwNmQ1YThmYTgxODA4ZTMyNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUwMWJjODhmY2QyODM1NTg2MGJlYjc4NjMzYjdmMGM3NDJlMTU0NTgwNmMyYjMzZjgxODYwZmJlYmViNjRiOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjM1YzEzMGYyN2U5MTkwYWM5NTEzMjk0NTEwMTg1YzBiOTM1YWJhNDQ3MjRjOGFhZTdmYjcxOGRhMzQwM2FkYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     },
@@ -127,8 +127,16 @@
       "statement": "The @hook_config decorator and can_jump_to parameter on lifecycle hook decorators enable middleware to conditionally route to different nodes (tools, model, end) by returning {\"jump_to\": destination} from before_model or after_model hooks.",
       "evidence": [
         {
-          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L879-L930",
-          "version": "repo-lines-v1:sha256:d72ab9e9837a845d6a47128eb308726b24cf6de7a6db06f8dfbdc66a543c10ce:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNjMxNGFhMjQyMzIyOTE2NjU3NmE3MWI5N2FiYTQ3NTc4ZjI4MDBjMzYyZGIwMDZkNWE4ZmE4MTgwOGUzMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1MDFiYzg4ZmNkMjgzNTU4NjBiZWI3ODYzM2I3ZjBjNzQyZTE1NDU4MDZjMmIzM2Y4MTg2MGZiZWJlYjY0YjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzNWMxMzBmMjdlOTE5MGFjOTUxMzI5NDUxMDE4NWMwYjkzNWFiYTQ0NzI0YzhhYWU3ZmI3MThkYTM0MDNhZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5MTMwOWQ3MjI5ZmEyZTMzMDc2N2FhOTk4ZWUxNTBjZTkyMmM5NDNhMDRmZmJjYWYxNGFjYWYxZGE4ZWJkMjcifQ"
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L1127-L1300",
+          "version": "repo-lines-v1:sha256:e901f4f818638bc60e8f729043999117fec2962ad8aa407c4b2c074d92ea7444:eyJzZWxlY3RlZExpbmVDb3VudCI6MTc0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzZGU5M2NlNmVjZWY5NGU4NjZiNTg0ODdhNzMxZTE1OWNlNzZhNjVmNjUzN2E5YjVkOWMxYzk2MWJiZmM2ZDQ2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NTAxYmM4OGZjZDI4MzU1ODYwYmViNzg2MzNiN2YwYzc0MmUxNTQ1ODA2YzJiMzNmODE4NjBmYmViZWI2NGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3In0"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L881-L934",
+          "version": "repo-lines-v1:sha256:5da21db90f6592da376f224d9e8e2f9609fee1a628c28896f2c4b46a8f53ef0a:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNjMxNGFhMjQyMzIyOTE2NjU3NmE3MWI5N2FiYTQ3NTc4ZjI4MDBjMzYyZGIwMDZkNWE4ZmE4MTgwOGUzMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1MDFiYzg4ZmNkMjgzNTU4NjBiZWI3ODYzM2I3ZjBjNzQyZTE1NDU4MDZjMmIzM2Y4MTg2MGZiZWJlYjY0YjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzNWMxMzBmMjdlOTE5MGFjOTUxMzI5NDUxMDE4NWMwYjkzNWFiYTQ0NzI0YzhhYWU3ZmI3MThkYTM0MDNhZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5MTMwOWQ3MjI5ZmEyZTMzMDc2N2FhOTk4ZWUxNTBjZTkyMmM5NDNhMDRmZmJjYWYxNGFjYWYxZGE4ZWJkMjcifQ"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L938-L1123",
+          "version": "repo-lines-v1:sha256:c5855eabc3074c4c794b495625184c62efa05aade51dfed3282c9e4dfd8132c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTg2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5M2EwMTBhZTY2NDEyZTgzNzc2YTY2YmI5ZWQyOTc5NTc2YTMwODlkN2RmNDAzZjRlYmQwZDU5MzI0ZjA4ZGRhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NTAxYmM4OGZjZDI4MzU1ODYwYmViNzg2MzNiN2YwYzc0MmUxNTQ1ODA2YzJiMzNmODE4NjBmYmViZWI2NGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3In0"
         }
       ]
     },
@@ -219,6 +227,6 @@
   ],
   "verification": {
     "by": "openwiki/0.5.0",
-    "at": "2026-12-07T08:19:44.984Z"
+    "at": "2026-12-10T08:19:52.318Z"
   }
 }

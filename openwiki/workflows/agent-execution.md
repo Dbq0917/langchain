@@ -8,10 +8,10 @@ sources:
     resource: repo://libs/langchain_v1/langchain/agents/factory.py
   - id: openwiki-source-03e8ca0eebe37feda8566793
     resource: repo://libs/langchain_v1/langchain/agents/middleware/types.py
-generated: { by: "openwiki/0.5.0", at: "2026-12-02T08:22:09.653Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-12-10T08:19:52.318Z" }
 verified:
   - by: openwiki/0.5.0
-    at: 2026-12-02T08:22:09.653Z
+    at: 2026-12-10T08:19:52.318Z
 ---
 
 # Agent Execution: Agentic Loops and State Management
@@ -86,27 +86,42 @@ The model node calls the language model with the current message history and bou
 
 ### Phase 2: Conditional Routing
 
-After the model produces a response, the agent decides what to do next:
+After the model produces a response, the agent decides what to do next via the model-to-tools conditional edge:
 
-- **If `state["jump_to"] == "end"`**: Skip to termination immediately.
-- **If `state["jump_to"] == "model"`**: Loop back to `before_model` (bypass tools).
-- **If `state["jump_to"] == "tools"`**: Route to tools node (even without tool_calls).
-- **If `AIMessage.tool_calls` is present and no pending structured output**: Route to tools node.
-- **If structured output tool was called**: Route to termination (instead of looping).
-- **If no tool calls and no structured output**: Terminate.
+1. **Check explicit routing**: If `state["jump_to"]` is set, resolve it to a destination ("model", "end", or pending tool sends).
+2. **Check for pending tool calls**: Filter `AIMessage.tool_calls` against executed `ToolMessage`s to identify unanswered calls and exclude structured output tools.
+3. **Route decisions** (in order):
+   - If pending tool calls exist → Route to tools node (one task per pending call, as `Send` objects).
+   - If a structured output tool was executed successfully → Terminate (skip the tools loop).
+   - If no tool calls and no structured output pending → Terminate.
+   - If tool calls exist but all are already answered (e.g., rejected by middleware) → Loop back to model (allow retry).
+   - If explicit `jump_to` was set → Use its resolved destination.
 
 ### Phase 3: Tool Execution
 
-If routing to tools, the agent:
+If routing to tools, the ToolNode:
 
-1. Matches each tool call to a registered tool by name.
-2. Executes the tool (wrapped by middleware `wrap_tool_call` handlers).
-3. Applies error handling: exceptions are caught and returned as error `ToolMessage` objects.
-4. Returns `ToolMessage` with result, tool call ID, and tool name.
-5. Determines routing: 
-   - If `return_direct=True` on the executed tool → terminate.
-   - If a structured output tool completed successfully → terminate.
-   - Otherwise → loop back to `before_model`.
+1. **Receives pending tool calls**: LangGraph dispatches one `Send` per pending tool call to the tools node (parallelizable).
+2. **Matches and executes**: Each tool call is matched to a registered tool by name, then executed (wrapped by middleware `wrap_tool_call` handlers).
+3. **Applies error handling**: Exceptions are caught and returned as `ToolMessage` with `status="error"`.
+4. **Returns `ToolMessage`**: Contains result, tool call ID, and tool name.
+5. **Tools-to-model routing** (via tools-to-model edge):
+   - If all executed tools have `return_direct=True` → Terminate.
+   - If a structured output tool completed successfully (not error) → Terminate.
+   - Otherwise → Loop back to `loop_entry_node` (before_model or model) for the next iteration.
+
+### Pending Tool Call Filtering
+
+A critical feature of agent routing is **pending tool call filtering**, which prevents re-execution of already-answered tool calls. The model-to-tools edge:
+
+1. **Fetches the last `AIMessage`** and all subsequent `ToolMessage`s.
+2. **Identifies answered calls**: For each `ToolMessage`, its `tool_call_id` indicates a tool call that was already executed.
+3. **Filters pending calls**: A tool call is pending only if:
+   - Its ID is not in the set of answered `tool_call_id`s, AND
+   - Its name is not a structured output tool (handled by the model node, not the tools node).
+4. **Dispatches as separate tasks**: Each pending call becomes a separate `Send` to the tools node, allowing parallel execution via LangGraph's mapping/dispatching.
+
+This design enables middleware to inject synthetic `ToolMessage`s (e.g., rejections, cached results) without re-executing the tool, and allows partial tool call rejection without breaking the loop.
 
 ### Loop Termination
 
@@ -114,12 +129,12 @@ The agent stops when:
 
 - The model produces an `AIMessage` with no tool calls and no structured output pending.
 - A tool has `return_direct=True` and produces output.
-- A structured output tool completes (automatic termination with `ToolStrategy`).
+- A structured output tool completes successfully (automatic termination with `ToolStrategy`).
 - `state["jump_to"] == "end"` is set by middleware.
 - Recursion limit (default 9,999) is exceeded.
 
 **Termination phase:**
-1. `after_agent` middleware hooks execute once (cleanup, logging, state finalization).
+1. `after_agent` middleware hooks execute once in reverse order (cleanup, logging, state finalization).
 2. Graph returns final state (messages + optional structured response).
 
 ### Control Flow Diagram
@@ -134,13 +149,17 @@ graph TD
     AFTER_MODEL --> ROUTE1{jump_to set?}
     ROUTE1 -->|jump_to=='end'| AFTER_AGENT["after_agent hooks<br/>(run once)"]
     ROUTE1 -->|jump_to=='model'| BEFORE_MODEL
-    ROUTE1 -->|no jump_to| ROUTE2{Tool calls<br/>present?}
+    ROUTE1 -->|jump_to=='tools'| PENDING{Pending tool<br/>calls?}
+    ROUTE1 -->|no jump_to| ROUTE2{Pending tool<br/>calls exist?}
     
-    ROUTE2 -->|No| ROUTE3{Structured<br/>output?}
-    ROUTE3 -->|Yes| TOOLS["Tools Node<br/>(structured tools)"]
+    ROUTE2 -->|Yes| TOOLS["Tools Node<br/>(Send per pending call)"]
+    ROUTE2 -->|No| ROUTE3{Structured<br/>output pending?}
+    ROUTE3 -->|Yes| AFTER_AGENT
     ROUTE3 -->|No| AFTER_AGENT
     
-    ROUTE2 -->|Yes| TOOLS
+    PENDING -->|Yes| TOOLS
+    PENDING -->|No| ROUTE2
+    
     TOOLS --> ROUTE4{return_direct<br/>or structured?}
     ROUTE4 -->|Yes| AFTER_AGENT
     ROUTE4 -->|No| BEFORE_MODEL
@@ -253,20 +272,20 @@ Tools are bound to the model during agent creation. The factory accepts three fo
 
 ### Tool Node and Execution Flow
 
-When tools are provided, `create_agent` constructs a `ToolNode` that:
+When tools are provided, `create_agent` constructs a `ToolNode` that processes pending tool calls:
 
-1. **Receives**: Model's `AIMessage` with `tool_calls`.
-2. **Matches**: Each call to a registered tool by name.
-3. **Executes**: Tool (sync or async, error handling included).
-4. **Wraps**: Result in `ToolMessage` with tool call ID and name.
-5. **Applies middleware**: `wrap_tool_call` handlers intercept execution.
+1. **Receives**: One or more `Send` objects, each containing a single pending tool call (from the model-to-tools edge).
+2. **Matches**: Each tool call is matched to a registered tool by name.
+3. **Executes**: Tool is invoked (sync or async, error handling included). Middleware `wrap_tool_call` handlers intercept and can retry, validate, or mock.
+4. **Wraps**: Result is wrapped in `ToolMessage` with the original `tool_call_id` (critical for routing), tool name, and optional `status="error"`.
+5. **Returns**: Each `Send` returns one `ToolMessage` to the agent state.
 
 The ToolNode validates that:
-- All tool names referenced by the model are registered.
-- Tools return proper result strings/structured data.
-- Exceptions are caught and returned as error `ToolMessage` objects.
+- All tool names referenced by the model are registered (raises `ValueError` if not).
+- Tools return proper result strings or structured data.
+- Exceptions are caught and returned as `ToolMessage` with `status="error"`.
 
-If a tool call fails during execution, the framework automatically generates an error `ToolMessage` and loops back to the model for recovery.
+The `tool_call_id` in each `ToolMessage` is essential: it links the result back to the original tool call in the `AIMessage`, enabling the pending tool call filter to recognize answered calls during the next routing decision.
 
 ### Model Binding and Structured Output
 
@@ -282,15 +301,22 @@ bound_model = model.bind_tools(
 
 **Structured output** (when `response_format` is configured) adds special behavior:
 
-- **ProviderStrategy**: Uses the model's native structured output API (e.g., OpenAI's response_format).
+- **ProviderStrategy**: Uses the model's native structured output API (e.g., OpenAI's response_format). Structured response is returned directly by the model, no tool execution needed.
 - **ToolStrategy**: Creates pseudo-tools for each schema; model calls the tool to return structured data.
 - **AutoStrategy**: Auto-detects the best strategy based on model capabilities.
 
-When ToolStrategy is used, the agent automatically:
-1. Adds structured tools to the model's tool list.
-2. Executes the tool call to parse the schema.
-3. Stores the parsed result in `state["structured_response"]`.
-4. Routes to termination (not looping back for more tools).
+When **ToolStrategy** is used, the agent:
+1. Adds structured output tools to the model's tool list (pseudo-tools with the schema).
+2. Model may call a structured tool to return structured data.
+3. The pending tool call filter **excludes** structured tool calls from the tools node (they're handled differently).
+4. The model node executes the structured output tool internally and parses the schema.
+5. Stores the parsed result in `state["structured_response"]`.
+6. Routes to termination (skips the tools node and looping back).
+
+When **ProviderStrategy** is used:
+1. Tools are bound with the provider's native structured output format.
+2. Model returns structured response directly.
+3. No special tool execution needed; termination happens on the next routing decision.
 
 ## Middleware: Hooks and Wrappers
 
@@ -325,9 +351,11 @@ class MyMiddleware(AgentMiddleware):
 
 **Routing via `jump_to`:**
 Hooks can set `state["jump_to"]` to alter the execution flow:
-- `"model"`: Jump to model node (skip tools, loop back).
-- `"tools"`: Jump to tools node (execute tools).
-- `"end"`: Skip to agent termination.
+- `"model"`: Jump to `loop_entry_node` (before_model or model, skip tools).
+- `"tools"`: Jump to tools node. If no pending tool calls exist, the router falls back to default routing (exit or retry model).
+- `"end"`: Skip to agent termination (after_agent hooks, then END).
+
+**Note**: A `jump_to="tools"` with no pending calls has no effect; the routing continues with default logic (like structured output checks). This prevents infinite loops when middleware explicitly requests tool execution but no calls are pending.
 
 ### Wrapper-Based Middleware (Handler Wraps)
 
@@ -446,17 +474,21 @@ The graph automatically chooses sync or async based on the execution context. If
    - **model**: Model is called with current messages + system prompt + bound tools, wrapped by middleware handlers.
    - **after_model**: Hooks run in reverse order for logging, validation, or routing overrides.
 
-3. **Routing decision**:
-   - If `state["jump_to"]` is set: Use it to route to target node.
-   - Else if `AIMessage` has `tool_calls` and no structured output: Route to tools node.
-   - Else if structured output tool call present: Route to tools (will be executed).
-   - Else if no tool calls and no structured output: Route to termination.
+3. **Routing decision** (via model-to-tools edge):
+   - Check explicit `state["jump_to"]` and resolve it.
+   - Filter `AIMessage.tool_calls` against executed `ToolMessage`s to identify pending calls.
+   - Exclude structured output tool calls (handled by model node).
+   - If pending tool calls exist → Send each to the tools node (parallelizable).
+   - If a structured output tool was executed → Terminate.
+   - If no tool calls and no structured output → Terminate.
+   - If tool calls exist but all are answered → Loop back to model (allow retry).
 
-4. **Tool execution** (if routed to tools):
-   - Each tool call is matched to a registered tool.
+4. **Tool execution** (if routed to tools via pending `Send`s):
+   - Each `Send` delivers one pending tool call to the tools node.
+   - Tool is matched to registered tool by name.
    - `wrap_tool_call` middleware intercepts execution (outer-first).
-   - Tool result is wrapped in a `ToolMessage`.
-   - Routing: If any tool has `return_direct=True` or structured output was produced: skip tools loop, go to termination.
+   - Tool result is wrapped in a `ToolMessage` with the original `tool_call_id`.
+   - Via tools-to-model edge: If any tool has `return_direct=True` or a structured output tool completed successfully → Terminate.
    - Otherwise: Loop back to `before_model`.
 
 5. **Termination** (`after_agent`):

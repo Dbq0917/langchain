@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:1bb56558a3c512c88781efdf5ad9f0143ad694e2e2b5cb3a2bc5a00ceef3b711",
+  "pageVersion": "sha256:49801e7fa22ddf059e7d3ef23d820be85ad0bbdcad216fa7a75c6bc64d532144",
   "claims": [
     {
       "id": "claim_74e3645d28f4432bb5a4a3f867b0f51b",
@@ -51,8 +51,36 @@
       "statement": "Decorator-based middleware (@before_model, @after_model, @before_agent, @after_agent, @dynamic_prompt, @wrap_model_call, @wrap_tool_call, @hook_config) auto-generate AgentMiddleware subclasses from standalone functions, supporting state_schema, tools, can_jump_to, and name parameters; both sync and async variants automatically handled.",
       "evidence": [
         {
-          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L881-L1688",
-          "version": "repo-lines-v1:sha256:0dc18dcaa131c6770b8ea917bdffd9f6026fa384ecbd8db61e5804f879469c35:eyJzZWxlY3RlZExpbmVDb3VudCI6ODA4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmZTYzMTRhYTI0MjMyMjkxNjY1NzZhNzFiOTdhYmE0NzU3OGYyODAwYzM2MmRiMDA2ZDVhOGZhODE4MDhlMzI3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NTAxYmM4OGZjZDI4MzU1ODYwYmViNzg2MzNiN2YwYzc0MmUxNTQ1ODA2YzJiMzNmODE4NjBmYmViZWI2NGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyMzVjMTMwZjI3ZTkxOTBhYzk1MTMyOTQ1MTAxODVjMGI5MzVhYmE0NDcyNGM4YWFlN2ZiNzE4ZGEzNDAzYWRjIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3In0"
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L1127-L1300",
+          "version": "repo-lines-v1:sha256:e901f4f818638bc60e8f729043999117fec2962ad8aa407c4b2c074d92ea7444:eyJzZWxlY3RlZExpbmVDb3VudCI6MTc0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzZGU5M2NlNmVjZWY5NGU4NjZiNTg0ODdhNzMxZTE1OWNlNzZhNjVmNjUzN2E5YjVkOWMxYzk2MWJiZmM2ZDQ2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NTAxYmM4OGZjZDI4MzU1ODYwYmViNzg2MzNiN2YwYzc0MmUxNTQ1ODA2YzJiMzNmODE4NjBmYmViZWI2NGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3In0"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L1303-L1512",
+          "version": "repo-lines-v1:sha256:95fa2c3f26549d3194bdf87c2973eee4a71b10445637760cc45345c70ea11b3f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ZjgyZTZlMWQ1OTc3NWVjNGVlYmNhNzdiOTg3MmFmNmZhODcxMTgwYTYyNGE0OTk2MTE2NmNmNTc1NTdhNGE5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NTAxYmM4OGZjZDI4MzU1ODYwYmViNzg2MzNiN2YwYzc0MmUxNTQ1ODA2YzJiMzNmODE4NjBmYmViZWI2NGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxNjA1YzZhYzdiZmM5NzYxMGYwYTdmMjVhYmJjMzczNjE2ODllMWIzZWJiZGQ1NzBkYjM1NjExOWI0MGM5ZTU5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3In0"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L1515-L1690",
+          "version": "repo-lines-v1:sha256:2a9fee9f02d855d69f5bda1312e1f40a90268a353a8413f32728cf10fe8b107d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTc2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ZjgyZTZlMWQ1OTc3NWVjNGVlYmNhNzdiOTg3MmFmNmZhODcxMTgwYTYyNGE0OTk2MTE2NmNmNTc1NTdhNGE5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NTAxYmM4OGZjZDI4MzU1ODYwYmViNzg2MzNiN2YwYzc0MmUxNTQ1ODA2YzJiMzNmODE4NjBmYmViZWI2NGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxNjA1YzZhYzdiZmM5NzYxMGYwYTdmMjVhYmJjMzczNjE2ODllMWIzZWJiZGQ1NzBkYjM1NjExOWI0MGM5ZTU5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3In0"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L1693-L1846",
+          "version": "repo-lines-v1:sha256:59cfa144fe863aaebd07ef071f6ac615f4ea94efcfa83bb8ef21aa406c4268e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ZjgyZTZlMWQ1OTc3NWVjNGVlYmNhNzdiOTg3MmFmNmZhODcxMTgwYTYyNGE0OTk2MTE2NmNmNTc1NTdhNGE5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NTAxYmM4OGZjZDI4MzU1ODYwYmViNzg2MzNiN2YwYzc0MmUxNTQ1ODA2YzJiMzNmODE4NjBmYmViZWI2NGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxNjA1YzZhYzdiZmM5NzYxMGYwYTdmMjVhYmJjMzczNjE2ODllMWIzZWJiZGQ1NzBkYjM1NjExOWI0MGM5ZTU5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3In0"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L1850-L2019",
+          "version": "repo-lines-v1:sha256:14fa0ad7d181b9ca1bd8f9e025e5eb1a3a6159e328cc631911a11d65dd35c21d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1ODhkYzdlY2NkNjI3MWQ4NjM1MGY5Yjc3MDAyNjg4OGYyYzg5MzA3YzZmYjUwMWFhMmRlMDM2MGI3MjJjM2Q0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NTAxYmM4OGZjZDI4MzU1ODYwYmViNzg2MzNiN2YwYzc0MmUxNTQ1ODA2YzJiMzNmODE4NjBmYmViZWI2NGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3In0"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L2041-L2205",
+          "version": "repo-lines-v1:sha256:c7fba8ac30341647f6c029d6d94a4c261edbf2044bd3609e8649afb88a80aa94:eyJzZWxlY3RlZExpbmVDb3VudCI6MTY1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhNGZkZDc0OGIxZDVlZTc4ODIzZGM4NjhlZjUyYjgwOTZlODAxNGFlN2Q2NjEyMmEwZDAxYmI3OGFlN2U3ZGYzIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NTAxYmM4OGZjZDI4MzU1ODYwYmViNzg2MzNiN2YwYzc0MmUxNTQ1ODA2YzJiMzNmODE4NjBmYmViZWI2NGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkNjBmZTg2NTMxMGRlMzMwZjE2YzQyZTY4ZjMwMWMzODNhZjg3MDk2NzVhYjYyN2E0OTcxNmY0YzQ2OWFiOGU0IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L881-L935",
+          "version": "repo-lines-v1:sha256:e06f63260903425bceaa1c223fead2d1c0c1e4f38e52a69c15ae5dd492fecd73:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNjMxNGFhMjQyMzIyOTE2NjU3NmE3MWI5N2FiYTQ3NTc4ZjI4MDBjMzYyZGIwMDZkNWE4ZmE4MTgwOGUzMjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzNWMxMzBmMjdlOTE5MGFjOTUxMzI5NDUxMDE4NWMwYjkzNWFiYTQ0NzI0YzhhYWU3ZmI3MThkYTM0MDNhZGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlNWM0ZjQ2Y2JhM2ExNWRlYmU1ZWE3YjIwNWQ0M2M5NmFiYzM2NmJiM2I2Y2IwZWU5ZDY3ZGNlYjJlN2FhMjUifQ"
+        },
+        {
+          "resource": "repo://libs/langchain_v1/langchain/agents/middleware/types.py#L937-L1123",
+          "version": "repo-lines-v1:sha256:61a907301571e0afd232a428faface5821167269bbc15cdd1a342dfb80a9d8b5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTg3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI4ZjgyZTZlMWQ1OTc3NWVjNGVlYmNhNzdiOTg3MmFmNmZhODcxMTgwYTYyNGE0OTk2MTE2NmNmNTc1NTdhNGE5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3NTAxYmM4OGZjZDI4MzU1ODYwYmViNzg2MzNiN2YwYzc0MmUxNTQ1ODA2YzJiMzNmODE4NjBmYmViZWI2NGI5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxNjA1YzZhYzdiZmM5NzYxMGYwYTdmMjVhYmJjMzczNjE2ODllMWIzZWJiZGQ1NzBkYjM1NjExOWI0MGM5ZTU5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3OTEzMDlkNzIyOWZhMmUzMzA3NjdhYTk5OGVlMTUwY2U5MjJjOTQzYTA0ZmZiY2FmMTRhY2FmMWRhOGViZDI3In0"
         }
       ]
     },
@@ -119,6 +147,6 @@
   ],
   "verification": {
     "by": "openwiki/0.5.0",
-    "at": "2026-12-02T08:22:09.653Z"
+    "at": "2026-12-10T08:19:52.318Z"
   }
 }

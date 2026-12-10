@@ -10,10 +10,10 @@ sources:
     resource: repo://libs/partners/openai/langchain_openai/decisions/base.py
   - id: openwiki-source-10ac362a71f3f17fa77d5216
     resource: repo://libs/partners/openai/tests/unit_tests/chat_models/test_refusal.py
-generated: { by: "openwiki/0.5.0", at: "2026-12-07T08:19:44.984Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-12-10T08:19:52.318Z" }
 verified:
   - by: openwiki/0.5.0
-    at: 2026-12-07T08:19:44.984Z
+    at: 2026-12-10T08:19:52.318Z
 ---
 
 # OpenAI Provider Implementation
@@ -869,16 +869,34 @@ OpenAI provides two generation APIs:
 1. **Chat Completions API** (`/v1/chat/completions`): Traditional chat interface.
 2. **Responses API** (`/v1/responses`): Advanced features (reasoning, vision, mid-conversation tools, conversation state).
 
-The model automatically routes requests:
+The model automatically routes requests based on:
+- **Explicit `use_responses_api` parameter**: `True` forces Responses API, `False` forces Chat Completions, `None` auto-detects.
+- **Model name**: GPT-5+ series and "codex" models prefer Responses API.
+- **Parameter presence**: Advanced parameters like `reasoning`, `context_management`, `include`, `truncation`, `store` trigger Responses API.
+- **Output version**: When `output_version="responses/v1"`, uses Responses API.
+
+**Routing decision logic:**
 
 ```python
 def _use_responses_api(self, payload: dict) -> bool:
     """Determine if Responses API should be used."""
-    # Routes based on:
-    # 1. Explicit use_responses_api=True/False
-    # 2. Model name (gpt-5+, codex models prefer Responses)
-    # 3. Parameters like 'reasoning', 'include', 'store', 'truncation'
-    # 4. OpenAI profile data
+    # 1. Explicit override
+    if isinstance(self.use_responses_api, bool):
+        return self.use_responses_api
+    # 2. Check for Responses-only parameters or preferred model
+    if (
+        self.output_version == "responses/v1"
+        or self.context_management is not None
+        or self.include is not None
+        or self.reasoning is not None
+        or self.truncation is not None
+        or self.use_previous_response_id
+        or _model_prefers_responses_api(self.model_name)
+        or ((self.model_name or "").lower().startswith("gpt-6") and payload.get("tools"))
+    ):
+        return True
+    # 3. Check payload for Responses-only parameters
+    return _use_responses_api(payload)
 ```
 
 **Responses API is used when:**
@@ -1001,85 +1019,26 @@ OpenAI's prompt cache reduces costs for repeated prompts:
 
 ```python
 # Automatic caching (no config needed)
-response = model.invoke(messages)  # Cached on second invocation
+# Cache hits on identical prompt prefixes reduce token costs and latency
+# Supports cache_control and cache_creation_tokens in response metadata
 
-# Explicit cache key (for multi-tenant scenarios)
-response = model.invoke(messages, prompt_cache_key="tenant:123:support-v1")
-
-# Cache options
-model = ChatOpenAI(
-    model="gpt-5.6-sol",
-    prompt_cache_options={
-        "mode": "explicit",  # or "implicit"
-        "ttl": "30m"
-    }
-)
-
-# Cache breakpoints (explicit mode)
-response = model.invoke([
-    SystemMessage([
-        {
-            "type": "text",
-            "text": "System instructions...",
-            "prompt_cache_breakpoint": {"mode": "explicit"}
-        }
-    ]),
-    HumanMessage("Current request")
-], prompt_cache_options={"mode": "explicit", "ttl": "30m"})
+# Multi-turn with cache
+messages = [
+    {"role": "system", "content": "You are a helpful assistant."},
+    # Long cached context...
+    {"role": "user", "content": "New question"}
+]
+response = model.invoke(messages)
+print(response.response_metadata.get("cache_creation_input_tokens"))  # Tokens written to cache
+print(response.response_metadata.get("cache_read_input_tokens"))  # Tokens read from cache
 ```
 
-Cache hit rates improve with `prompt_cache_key` stability (same key for related requests).
+### Temperature Validation and Constraints
 
-### Token Counting
+Different models have different temperature constraints, enforced during initialization:
 
-Get token counts before invocation using `get_num_tokens_from_messages()`:
+- **o1 models**: Default to `temperature=1` if not provided; ignore temperature changes.
+- **gpt-5 (non-chat)**: Only support `temperature=1` or unset (unless `reasoning_effort='none'`).
+- **gpt-5-chat**: Support any temperature.
 
-```python
-tokens = model.get_num_tokens_from_messages([
-    SystemMessage("You are a helpful assistant."),
-    HumanMessage("What is 2+2?")
-])
-print(f"This will use ~{tokens} tokens")
-
-# With tools
-tokens = model.get_num_tokens_from_messages(
-    messages,
-    tools=[get_weather, search_docs]
-)
-```
-
-Uses `tiktoken` internally with OpenAI's token encoding for the model.
-
-## Architecture: Request Flow
-
-The request lifecycle:
-
-```
-invoke(messages)
-  ↓
-_generate(messages, stop, run_manager, **kwargs)
-  ↓
-_get_request_payload(messages, stop, **kwargs)
-  ├─ Convert LangChain messages → OpenAI dict format via _convert_message_to_dict()
-  ├─ Apply API routing logic (_use_responses_api)
-  └─ Construct payload with model params, tools, response_format, etc.
-  ↓
-Determine endpoint (Chat Completions vs Responses vs Structured)
-  ↓
-self.client.create(**payload)  [or self.root_client.responses.create]
-  ↓
-Parse response with _create_chat_result()
-  ├─ Extract choices, token_usage, model_name
-  ├─ Convert OpenAI message → LangChain AIMessage via _convert_dict_to_message()
-  └─ Attach usage_metadata
-  ↓
-Return ChatResult(generations=[ChatGeneration(message=AIMessage(...), ...)])
-```
-
-## Security Considerations
-
-1. **API Key Management**: Use environment variables or async callables; avoid hardcoding keys in code.
-2. **SSRF Protection**: The integration uses `ssrf_safe_client` for SSRF mitigation when fetching external images.
-3. **Proxy Handling**: Socket options and proxy configuration are transparent; custom httpx clients can be provided for full control.
-4. **Credential Redaction**: MCP tool credentials are redacted from logs/tracing.
-5. **LangSmith Gateway**: Routes requests through LangSmith when `LANGSMITH_GATEWAY` is set, enabling enterprise security policies.
+The validator automatically adjusts configuration to avoid API errors.

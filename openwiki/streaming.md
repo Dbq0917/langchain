@@ -26,10 +26,10 @@ sources:
     resource: repo://libs/langchain_v1/langchain/agents/factory.py
   - id: openwiki-source-ff9b926753e6cc6fe87acfe7
     resource: repo://libs/langchain_v1/tests/unit_tests/agents/test_agent_streaming.py
-generated: { by: "openwiki/0.5.0", at: "2026-10-29T08:20:01.046Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-12-10T08:19:52.318Z" }
 verified:
   - by: openwiki/0.5.0
-    at: 2026-12-07T08:19:44.984Z
+    at: 2026-12-10T08:19:52.318Z
 ---
 
 ## Overview
@@ -42,13 +42,13 @@ Streaming flows through chains—prompts, models, output parsers, and other runn
 
 ## Synchronous Streaming: stream()
 
-**Location**: `repo://libs/core/langchain_core/language_models/chat_models.py#L770-L898`
+**Location**: `repo://libs/core/langchain_core/language_models/chat_models.py#L860-L994`
 
 `BaseChatModel.stream()` is the primary synchronous streaming entry point. It yields `AIMessageChunk` objects as they are produced by the underlying model, with incremental content—a single token, a fragment of JSON, or a structured block update.
 
 ### Control Flow
 
-1. **Check if streaming is implemented**: `_should_stream()` determines whether the model supports streaming. It checks:
+1. **Check if streaming is implemented**: `_should_stream(async_api=False)` determines whether the model supports streaming. It checks:
    - Whether `_stream()` is implemented on the model (not inherited from base)
    - Whether streaming is explicitly disabled via `disable_streaming`, `stream=False`, or `streaming=False` on the model
    - Whether an explicit `stream=True` kwarg is passed
@@ -58,38 +58,49 @@ Streaming flows through chains—prompts, models, output parsers, and other runn
 
 2. **Initialize callbacks**: A `CallbackManager` is configured from the provided `RunnableConfig`, binding callbacks, tags, and metadata for tracing and observability.
 
-3. **Fire on_chat_model_start**: The callback lifecycle begins with `on_chat_model_start`, signaling that LLM invocation is beginning. This event is fired before the first token is yielded.
+3. **Fire on_chat_model_start**: The callback lifecycle begins with `on_chat_model_start` at line 906, signaling that LLM invocation is beginning. This event is fired before the first token is yielded.
 
 4. **Acquire rate limit**: If a rate limiter is attached to the model, `stream()` acquires a permit before beginning, blocking until the rate limit allows.
 
-5. **Iterate model chunks**: For each `ChatGenerationChunk` from the underlying `_stream()` implementation:
+5. **Iterate model chunks**: For each `ChatGenerationChunk` from the underlying `_stream()` implementation at line 928:
    - The chunk's message ID is set to a unique run ID (prefixed with `LC_ID_PREFIX`) if not already present, ensuring traceability.
    - Response metadata (model provider, latency, token usage, etc.) is computed and attached via `_gen_info_and_msg_metadata()`.
    - If the model's output version is "v1" (content-block structured format), content is transformed to content blocks and indexed.
-   - **on_llm_new_token is fired** with the chunk's content and the full chunk object, allowing callbacks to observe or buffer each token.
-   - The chunk message is cast to `AIMessageChunk` and yielded immediately to the caller.
-   - Chunks are accumulated in memory for later aggregation.
+   - **on_llm_new_token is fired** at line 946 with the chunk's content and the full chunk object, allowing callbacks to observe or buffer each token.
+   - The chunk message is cast to `AIMessageChunk` and yielded immediately to the caller at line 948.
+   - Chunks are accumulated in memory for later aggregation at line 947.
 
-6. **Yield final "last" chunk**: After the model finishes, if no explicit `chunk_position="last"` was set, an empty chunk with `chunk_position="last"` is yielded. This signals to parsers and consumers that the stream is complete and that `tool_call_chunks` should be finalized into complete `tool_calls`.
+6. **Check for incomplete streams**: After iteration, `_raise_if_stream_incomplete(chunks)` is called at line 951. If `require_finish_signal=True` and no chunk carried a finish reason (via `_has_finish_signal()`), `IncompleteStreamError` is raised with the partial message, preventing silent truncation.
 
-7. **Callback lifecycle closes**: If successful, `on_llm_end` fires with a merged `ChatGeneration` containing all chunks. If an exception occurs, `on_llm_error` fires with partial accumulation, allowing callbacks to observe failures before the exception is re-raised.
+7. **Yield final "last" chunk**: After the model finishes, if no explicit `chunk_position="last"` was set, an empty chunk with `chunk_position="last"` is yielded at line 963-971. This signals to parsers and consumers that the stream is complete and that `tool_call_chunks` should be finalized into complete `tool_calls`.
+
+8. **Callback lifecycle closes**: If successful, `on_llm_end` fires at line 994 with a merged `ChatGeneration` containing all chunks. If an exception occurs (line 972), `on_llm_error` fires at line 982 with partial accumulation, allowing callbacks to observe failures before the exception is re-raised.
 
 ### Fallback Behavior
 
-If the model does not implement streaming (checked via `_should_stream(async_api=False)`), `stream()` delegates to `invoke()` and yields a single result cast to `AIMessageChunk`. This ensures all models provide a consistent streaming interface, even if only non-streaming invoke is available.
+If the model does not implement streaming (checked via `_should_stream(async_api=False)`), `stream()` delegates to `invoke()` at line 872 and yields a single result cast to `AIMessageChunk`. This ensures all models provide a consistent streaming interface, even if only non-streaming invoke is available.
+
+### Incomplete Stream Detection
+
+When `require_finish_signal=True` (opt-in per model), `stream()` calls `_raise_if_stream_incomplete(chunks)` to detect truncated responses:
+
+- If any chunk carries a finish signal (detected via `_has_finish_signal()` checking `finish_reason`, `normalized_finish_reason`, or `finish_state` fields in `response_metadata`), the stream is considered complete.
+- If no chunk carries a finish signal, `IncompleteStreamError` is raised with the partial `AIMessage` assembled from accumulated chunks, allowing callers to handle truncation safely.
+- By default, `require_finish_signal=False`, so truncated streams return partial results without raising. Models whose APIs reliably send finish signals can opt in to the safety check by setting `require_finish_signal=True`.
 
 ## Asynchronous Streaming: astream()
 
-**Location**: `repo://libs/core/langchain_core/language_models/chat_models.py#L901-L1033`
+**Location**: `repo://libs/core/langchain_core/language_models/chat_models.py#L997-L1135`
 
 `BaseChatModel.astream()` is the async variant of `stream()`, mirroring the synchronous logic but using async/await and `AsyncCallbackManager`.
 
 **Key differences**:
 - Uses `await` for callback events (`await run_manager.on_llm_new_token(...)`, `await run_manager.on_llm_end(...)`)
-- Iterates via `async for chunk in self._astream(...)`
-- Acquires rate limit via `await self.rate_limiter.aacquire(blocking=True)`
+- Iterates via `async for chunk in self._astream(...)` at line 1067
+- Acquires rate limit via `await self.rate_limiter.aacquire(blocking=True)` at line 1056
+- Calls `_raise_if_stream_incomplete(chunks)` at line 1094 with the same error-handling semantics as sync
 
-The async streaming protocol is identical to sync: check `_should_stream(async_api=True)`, initialize callbacks, yield chunks immediately as they arrive, fire callbacks per token, finalize tool call chunks on the "last" signal.
+The async streaming protocol is identical to sync: check `_should_stream(async_api=True)`, initialize callbacks, yield chunks immediately as they arrive, fire callbacks per token, detect incomplete streams and raise `IncompleteStreamError` if needed, finalize tool call chunks on the "last" signal.
 
 ### Async/Await Patterns
 
@@ -398,7 +409,7 @@ This mechanism ensures streaming callbacks fire for each chunk and that parent r
 
 ## Streaming via stream_events: ChatModelStream
 
-**Location**: `repo://libs/core/langchain_core/language_models/chat_models.py#L1350-L1401` and `repo://libs/core/langchain_core/language_models/chat_model_stream.py#L1190-L1299`
+**Location**: `repo://libs/core/langchain_core/language_models/chat_models.py#L1137-L1439` and `repo://libs/core/langchain_core/language_models/chat_model_stream.py#L1200-L1309`
 
 For advanced use cases requiring detailed event granularity, `BaseChatModel.stream_events(version="v3")` returns a `ChatModelStream` object that exposes **typed projection properties** (`.text`, `.reasoning`, `.tool_calls`, `.output`) which accumulate protocol events as they arrive.
 

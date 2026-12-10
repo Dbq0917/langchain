@@ -36,10 +36,10 @@ sources:
     resource: repo://libs/partners/openai/tests/unit_tests/chat_models/test_responses_standard.py
   - id: openwiki-source-025cad4ae99967890152b7e0
     resource: repo://libs/standard-tests/README.md
-generated: { by: "openwiki/0.5.0", at: "2026-12-07T08:19:44.984Z" }
+generated: { by: "openwiki/0.5.0", at: "2026-12-10T08:19:52.318Z" }
 verified:
   - by: openwiki/0.5.0
-    at: 2026-12-07T08:19:44.984Z
+    at: 2026-12-10T08:19:52.318Z
 ---
 
 ## Overview
@@ -108,7 +108,7 @@ requires-python = ">=3.11.0,<4.0.0"
 version = "0.1.0"
 
 dependencies = [
-    "langchain-core>=1.9.0,<2.0.0",           # Required: base LangChain (current minimum)
+    "langchain-core>=1.9.0,<2.0.0",           # Required: base LangChain (minimum 1.9.0, some providers require >=1.9.3)
     "provider-client-library>=2.45.0",        # Provider's own SDK (pinned minimum version)
     "certifi>=2024.6.2",                      # SSL certificates
 ]
@@ -139,6 +139,7 @@ constraint-dependencies = ["urllib3>=2.6.3", "pygments>=2.20.0"]
 ```
 
 **Key patterns:**
+- **LangChain-core version**: The ecosystem floor is `langchain-core>=1.9.0,<2.0.0`, but individual providers may require newer versions (e.g., OpenAI requires `>=1.9.3`). Check your provider's SDK's LangChain compatibility requirements and set the constraint accordingly.
 - **Lock provider SDK minimum versions** to prevent breakage from uncontrolled downgrades (e.g., `openai>=2.45.0`, `anthropic>=0.120.0`)
 - **Add version constraints to all test dependencies** for reproducibility
 - **Use `[tool.uv.sources]`** to reference local LangChain packages in monorepo
